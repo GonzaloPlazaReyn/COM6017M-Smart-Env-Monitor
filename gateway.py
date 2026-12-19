@@ -5,7 +5,7 @@ import requests
 
 SERIAL_PORT = 'COM4'  
 BAUD_RATE = 9600
-API_KEY = 'GZVZ1L3H5NNNX629'
+API_KEY = '' 
 THINGSPEAK_URL = 'https://api.thingspeak.com/update'
 
 ser = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=2)

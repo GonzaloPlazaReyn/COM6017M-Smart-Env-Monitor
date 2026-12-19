@@ -1,26 +1,24 @@
 #include <Arduino.h>
+#include <Wire.h>
 #include <U8x8lib.h>
-#include "DHT.h"
+#include "DHT20.h"
 
-// Pines integrados en el Grove Beginner Kit (no hace falta cablear nada)
-#define DHTPIN 3
-#define DHTTYPE DHT11
 #define LED_PIN 4
 #define BUZZER_PIN 5
 #define BUTTON_PIN 6
 #define SOUND_PIN A2
 #define LIGHT_PIN A6
 
-DHT dht(DHTPIN, DHTTYPE);
+DHT20 dht20;
 U8X8_SSD1306_128X64_NONAME_HW_I2C u8x8(/* reset=*/ U8X8_PIN_NONE);
 
-// Umbrales para la detección local (Edge Anomaly Detection)
 const float TEMP_LIMIT = 28.0;   // °C
-const int NOISE_LIMIT = 550;     // Valor analógico (0-1023)
+const int NOISE_LIMIT = 550;     // 0-1023
 
 void setup() {
   Serial.begin(9600);
-  dht.begin();
+  Wire.begin();
+  dht20.begin();
   u8x8.begin();
   u8x8.setFlipMode(1);
   u8x8.setFont(u8x8_font_chroma48medium8_r);
@@ -31,8 +29,9 @@ void setup() {
 }
 
 void loop() {
-  float temp = dht.readTemperature();
-  float hum = dht.readHumidity();
+  int status = dht20.read();
+  float temp = dht20.getTemperature();
+  float hum = dht20.getHumidity();
   int noise = analogRead(SOUND_PIN);
   int light = analogRead(LIGHT_PIN);
   int buttonState = digitalRead(BUTTON_PIN);
@@ -53,7 +52,7 @@ void loop() {
     noTone(BUZZER_PIN);
   }
 
-  // Mostrar datos en la pantalla OLED integrada
+  // Mostrar datos en la pantalla OLED
   u8x8.setCursor(0, 0);
   u8x8.print("Temp:  "); u8x8.print(temp, 1); u8x8.print(" C   ");
   u8x8.setCursor(0, 2);
@@ -63,12 +62,12 @@ void loop() {
   u8x8.setCursor(0, 6);
   u8x8.print("Light: "); u8x8.print(light);   u8x8.print("     ");
 
-  // Enviar datos en formato JSON por USB al script de Python
+  // Enviar JSON por USB a gateway.py
   Serial.print("{\"temp\":");  Serial.print(temp, 1);
   Serial.print(",\"hum\":");   Serial.print(hum, 1);
   Serial.print(",\"noise\":"); Serial.print(noise);
   Serial.print(",\"light\":"); Serial.print(light);
   Serial.println("}");
 
-  delay(2000); // Lee y envía cada 2 segundos
+  delay(2000);
 }
